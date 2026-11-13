@@ -215,6 +215,14 @@ TOOL_SEED_DATA = [
     {"name": "searchsploit", "docker_image": "searchsploit", "description": "Offline exploit database search", "use_cases": '["CVE lookup", "exploit search"]', "dangerous_flags": '[]', "timeout": 60},
     {"name": "subdominator", "docker_image": "subdominator", "description": "Passive subdomain takeover detection", "use_cases": '["subdomain takeover detection"]', "dangerous_flags": '[]', "timeout": 300},
     {"name": "httpx", "docker_image": "httpx", "description": "HTTP probing and web fingerprinting", "use_cases": '["HTTP probing", "tech detection", "status code checks"]', "dangerous_flags": '[]', "timeout": 120},
+    {"name": "gau", "docker_image": "gau", "description": "Archived URL discovery (Wayback, Common Crawl, OTX)", "use_cases": '["historical URLs", "passive endpoint discovery"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "dnsrecon", "docker_image": "dnsrecon", "description": "DNS enumeration and record lookup", "use_cases": '["DNS records", "zone transfer check", "subdomain brute force"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "osv-scanner", "docker_image": "osv-scanner", "description": "Dependency vulnerability scanning against the OSV database", "use_cases": '["dependency vulnerabilities", "lockfile scanning", "supply chain"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "dnsx", "docker_image": "dnsx", "description": "Fast DNS resolution and record probing", "use_cases": '["resolve hostnames", "DNS records", "live host filtering"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "naabu", "docker_image": "naabu", "description": "Fast port discovery", "use_cases": '["port discovery", "feeds nmap"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "katana", "docker_image": "katana", "description": "Web crawler for endpoint and URL discovery", "use_cases": '["crawling", "endpoint discovery", "JavaScript endpoints"]', "dangerous_flags": '[]', "timeout": 600},
+    {"name": "tlsx", "docker_image": "tlsx", "description": "TLS certificate and configuration data", "use_cases": '["certificate details", "SAN discovery", "TLS versions"]', "dangerous_flags": '[]', "timeout": 300},
+    {"name": "wafw00f", "docker_image": "wafw00f", "description": "Web application firewall detection", "use_cases": '["WAF detection", "fingerprinting"]', "dangerous_flags": '[]', "timeout": 120},
 ]
 
 # Fail at import if the seed catalog and the allow-list ever diverge again.

@@ -40,6 +40,14 @@ TOOL_DESCRIPTIONS = {
     "searchsploit": "offline exploit database search for CVEs and known vulnerabilities",
     "subdominator": "fast passive subdomain takeover detection",
     "httpx": "fast HTTP probing, status codes, tech detection, and web fingerprinting",
+    "gau": "passive discovery of archived and historical URLs for a domain",
+    "dnsrecon": "DNS enumeration, record lookups, and zone transfer checks",
+    "osv-scanner": "dependency vulnerability scanning of lockfiles and source against the OSV database",
+    "dnsx": "fast DNS resolution to find which hostnames are live",
+    "naabu": "fast port discovery that feeds nmap",
+    "katana": "web crawler for endpoint and URL discovery",
+    "tlsx": "TLS certificate details, SAN discovery, and TLS version data",
+    "wafw00f": "web application firewall detection and fingerprinting",
 }
 
 AVAILABLE_TOOLS = list(TOOL_DESCRIPTIONS.keys())
@@ -75,6 +83,7 @@ _NEXT_TOOL_RATIONALE: Dict[str, str] = {
     "httpx":         "Run httpx to probe and fingerprint discovered hosts/subdomains",
     "hydra":         "Run hydra to test credentials on detected authentication endpoint",
     "amass":         "Run amass for deeper DNS/subdomain enumeration",
+    "katana":        "Run katana to crawl the site and discover current endpoints",
     "searchsploit":  "Run searchsploit to find known exploits for detected service versions",
     "wapiti":        "Run wapiti for full web app vulnerability scan (XSS, SQLi, SSRF)",
     "testssl":       "Run testssl to audit TLS/SSL configuration on detected HTTPS service",
@@ -213,6 +222,33 @@ def _extract_facts_deterministic(tool: str, raw: str) -> List[str]:
         if subs:
             sub_list = sorted(subs)[:10]
             facts.append(f"Found {len(subs)} subdomain(s): {', '.join(sub_list[:5])}" + ("..." if len(subs) > 5 else ""))
+
+    # === attack-surface tools: dnsx / naabu / katana / gau / tlsx / wafw00f / dnsrecon ===
+    elif t in ("dnsx", "naabu", "katana", "gau", "tlsx", "wafw00f", "dnsrecon"):
+        lines = [_re.sub(r'\x1b\[[0-9;]*m', '', l).strip() for l in raw.splitlines()]
+        lines = [l for l in lines if l and not l.startswith(("[INF]", "[WRN]", "#"))]
+        if t == "naabu":
+            ports = [l for l in lines if _re.match(r'^\S+:\d{1,5}$', l)]
+            if ports:
+                facts.append(f"Found {len(ports)} open port(s): {', '.join(ports[:6])}" + ("..." if len(ports) > 6 else ""))
+        elif t in ("katana", "gau"):
+            urls = [l for l in lines if _re.match(r'^https?://', l)]
+            if urls:
+                facts.append(f"Found {len(urls)} URL(s), e.g. {urls[0]}")
+        elif t == "dnsx":
+            if lines:
+                facts.append(f"{len(lines)} host(s) resolved, e.g. {lines[0]}")
+        elif t == "wafw00f":
+            m = _re.search(r'is behind (.+?)(?:\s+WAF)?\.?\s*$', raw, _re.M)
+            facts.append(f"WAF detected: {m.group(1).strip()}" if m else
+                         ("No WAF detected" if "No WAF detected" in raw else "WAF check completed"))
+        elif t == "tlsx":
+            if lines:
+                facts.append(f"TLS data collected: {lines[0][:120]}")
+        elif t == "dnsrecon":
+            recs = [l for l in lines if _re.match(r'^\[\*\]\s+\w+', l)]
+            if recs:
+                facts.append(f"{len(recs)} DNS record line(s), e.g. {recs[0][:100]}")
 
     # === wpscan ===
     elif "wpscan" in t:
@@ -478,6 +514,28 @@ def _infer_next_tool(tool_name: str, facts: List[str], raw_output: str) -> Optio
         if _r.search(r"(username|user found|plugin|vulnerability|cve-)", raw_lower):
             return "searchsploit"
 
+    if t in ("dnsx", "dnsrecon"):
+        if _r.search(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", raw_lower):
+            return "httpx"
+
+    if "naabu" in t:
+        if _r.search(r"^\S+:\d{1,5}\s*$", raw_output, _r.M):
+            return "nmap"
+
+    if "katana" in t:
+        if _r.search(r"https?://", raw_lower):
+            return "nuclei"
+
+    if t == "gau":
+        if _r.search(r"https?://", raw_lower):
+            return "katana"
+
+    if "tlsx" in t and raw_output.strip():
+        return "testssl"
+
+    if "wafw00f" in t and raw_output.strip():
+        return "nuclei"
+
     return None
 
 
@@ -486,7 +544,7 @@ class LLMError(Exception):
 
 
 class BaronLLM:
-    """AlphaLLM client — talks to llama-server.exe via HTTP API."""
+    """LLM client — talks to llama-server.exe via HTTP API."""
 
     def __init__(self, settings: Settings):
         self._settings = settings
@@ -530,7 +588,7 @@ class BaronLLM:
         else:
             model_path = os.path.abspath(self._settings.BARONLLM_MODEL_PATH)
             if not os.path.isfile(model_path):
-                logger.error(f"AlphaLLM model file not found: {model_path}")
+                logger.error(f"LLM model file not found: {model_path}")
                 return False
 
             if not os.path.isfile(LLAMA_SERVER_EXE):
@@ -538,7 +596,7 @@ class BaronLLM:
                 return False
 
         if self._is_server_healthy():
-            logger.info("AlphaLLM server already running")
+            logger.info("LLM server already running")
             self._loaded = True
             return True
 
@@ -563,7 +621,7 @@ class BaronLLM:
                 ]
                 popen_kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE, "cwd": LLAMA_SERVER_DIR}
                 budget = 60.0
-            logger.info(f"Starting AlphaLLM server: {' '.join(cmd)}")
+            logger.info(f"Starting LLM server: {' '.join(cmd)}")
 
             self._server_proc = subprocess.Popen(cmd, **popen_kwargs)
 
@@ -575,22 +633,22 @@ class BaronLLM:
                 elapsed += delay
                 if self._is_server_healthy():
                     self._loaded = True
-                    logger.info(f"AlphaLLM server started and healthy (waited {elapsed:.0f}s)")
+                    logger.info(f"LLM server started and healthy (waited {elapsed:.0f}s)")
                     return True
                 if self._server_proc.poll() is not None:
                     if self._server_proc.stderr is not None:
                         stderr = self._server_proc.stderr.read().decode(errors="replace")
-                        logger.error(f"AlphaLLM server exited: {stderr[:500]}")
+                        logger.error(f"LLM server exited: {stderr[:500]}")
                     else:
-                        logger.error("AlphaLLM server exited; see hf_server.log in the log dir")
+                        logger.error("LLM server exited; see hf_server.log in the log dir")
                     return False
                 delay = min(delay * 2, 16.0)
 
-            logger.error(f"AlphaLLM server did not become healthy within {budget:.0f}s")
+            logger.error(f"LLM server did not become healthy within {budget:.0f}s")
             return False
 
         except Exception as e:
-            logger.error(f"Failed to start AlphaLLM server: {e}")
+            logger.error(f"Failed to start LLM server: {e}")
             self._loaded = False
             return False
 
@@ -696,7 +754,7 @@ class BaronLLM:
         """Pick a tool. `constrained=False` skips the schema grammar (json_object
         mode only) so the eval can ablate constrained vs free-text decoding."""
         if not self._loaded:
-            return self._error_response("AlphaLLM model is not loaded")
+            return self._error_response("LLM model is not loaded")
 
         user_msg = USER_PROMPT_TEMPLATE.format(target=target, request=user_request)
 
@@ -722,7 +780,7 @@ class BaronLLM:
             return result
 
         except Exception as e:
-            logger.error(f"AlphaLLM inference failed: {e}")
+            logger.error(f"LLM inference failed: {e}")
             return self._error_response(f"Model inference error: {str(e)}")
 
     def interpret_output(self, tool_name: str, raw_output: str, target: str) -> Dict[str, Any]:
@@ -808,7 +866,7 @@ class BaronLLM:
 
     def analyze_code(self, code: str, language: str = "unknown", filename: Optional[str] = None) -> Dict[str, Any]:
         if not self._loaded:
-            return {"vulnerabilities": [], "summary": "AlphaLLM not loaded"}
+            return {"vulnerabilities": [], "summary": "LLM not loaded"}
 
         if len(code) > _CODE_TRUNCATE_LIMIT:
             logger.warning(
@@ -853,7 +911,7 @@ Return your response as valid JSON:
 
     def shutdown(self):
         if self._server_proc and self._server_proc.poll() is None:
-            logger.info("Shutting down AlphaLLM server")
+            logger.info("Shutting down LLM server")
             self._server_proc.terminate()
             try:
                 self._server_proc.wait(timeout=10)

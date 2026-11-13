@@ -362,6 +362,12 @@ def build_profile(models_dir: str, requested: Optional[str] = "auto", hf_model: 
         "backends": {"gguf (llama-server)": server, "hf (.venv-hf)": hf_venv_python() if "hf" in backends else None},
         "local_models": [{**asdict(m), "catalog": m.catalog.name if m.catalog else None} for m in usable],
         "selected": selected,
+        "catalog": [{
+            "name": m.name, "backend": m.backend, "repo": m.repo, "size_gb": m.size_gb,
+            "min_mem_gb": m.min_mem_gb, "fits": m.min_mem_gb <= hw.budget_gb,
+            "runtime_ready": m.backend in backends, "installed": m.name in on_disk,
+            "downloadable": bool(m.repo),
+        } for m in MODEL_CATALOG],
         "recommended": ({"model": rec.name, "backend": rec.backend, "repo": rec.repo, "size_gb": rec.size_gb,
                          "command": download_command(rec, models_dir)} if rec else None),
         "recommended_is_upgrade": upgrade,

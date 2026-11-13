@@ -6,7 +6,8 @@ const TOOLS = [
   'john', 'hydra', 'curl', 'tcpdump', 'nuclei', 'hashcat',
   'gitleaks', 'theharvester', 'subfinder', 'testssl', 'wapiti',
   'wpscan', 'cewl', 'trivy', 'amass', 'commix', 'searchsploit',
-  'subdominator', 'httpx',
+  'subdominator', 'httpx', 'gau', 'dnsrecon', 'osv-scanner',
+  'dnsx', 'naabu', 'katana', 'tlsx', 'wafw00f',
 ]
 
 function langFromFile(name) {
@@ -49,8 +50,8 @@ function ToolsDropup() {
         title="Available tools"
         onClick={handleClick}
       >
-        <span className="sb-val sb-val--cyan">⚙ {TOOLS.length} TOOLS</span>
-        <span className="sb-val sb-val--dim">{open ? ' ▼' : ' ▲'}</span>
+        <span className="sb-val sb-val--cyan">{TOOLS.length} tools</span>
+        <span className="sb-val sb-val--dim">{open ? ' ▾' : ' ▴'}</span>
       </button>
     </span>
   )
@@ -66,31 +67,16 @@ export default function StatusBar({ activeFile, termVisible, scanProgress, onReo
       {/* Left */}
       <div className="sb-group sb-group--left">
         <span className="sb-seg sb-seg--clean" title="Errors / Warnings">
-          <span className="sb-ok">✓</span><span>0</span>
-          <span className="sb-warn">⚠</span><span>0</span>
+          <span className="sb-ok">●</span><span>Ready</span>
         </span>
 
         <span className="sb-div" />
 
         <span className="sb-seg" title="AI Model">
-          <span className="sb-key">AI Model:</span>
-          <span className="sb-val sb-val--gold">AlphaLLM</span>
+          <span className="sb-key">Agent</span>
           <span className="sb-badge sb-badge--idle">Idle</span>
         </span>
 
-        <span className="sb-div" />
-
-        <span className="sb-seg" title="Current Project">
-          <span className="sb-key">Project:</span>
-          <span className="sb-val">Mobile_Analysis</span>
-        </span>
-
-        <span className="sb-div" />
-
-        <span className="sb-seg" title="Region">
-          <span className="sb-key">Region:</span>
-          <span className="sb-val sb-val--cyan">Hyderabad</span>
-        </span>
 
         {!termVisible && (
           <>
@@ -100,7 +86,7 @@ export default function StatusBar({ activeFile, termVisible, scanProgress, onReo
               title="Open Terminal"
               onClick={onReopenTerminal}
             >
-              <span className="sb-val sb-val--cyan">⌨ TERMINAL</span>
+              <span className="sb-val sb-val--cyan">Terminal</span>
             </button>
           </>
         )}
@@ -109,8 +95,8 @@ export default function StatusBar({ activeFile, termVisible, scanProgress, onReo
       {/* Centre */}
       <div className="sb-group sb-group--center">
         <span className="sb-seg" title="Scan Progress">
-          <span className="sb-key">Scan Progress:</span>
-          <span className="sb-val sb-val--gold">
+          <span className="sb-key">Scan</span>
+          <span className="sb-val">
             {total > 0 ? `${pct}% (${done}/${total})` : 'Idle'}
           </span>
           <span className="sb-bar">

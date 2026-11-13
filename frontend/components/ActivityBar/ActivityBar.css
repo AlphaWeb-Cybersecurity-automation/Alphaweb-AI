@@ -23,13 +23,11 @@
 }
 
 .activity-bar__logo-glyph {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   color: var(--cyan);
-  text-shadow: 0 0 10px var(--cyan), 0 0 22px var(--cyan-dim);
   line-height: 1;
-  letter-spacing: -1px;
 }
 
 /* Nav */

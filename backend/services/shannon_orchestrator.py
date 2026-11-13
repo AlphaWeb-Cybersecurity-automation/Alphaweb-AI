@@ -295,12 +295,21 @@ _TOOL_DEFAULT_ARGS: Dict[str, str] = {
     "cewl":         "",
     "searchsploit": "",
     "tcpdump":      "-c 20",
+    "gau":          "--timeout 60 --retries 0",
+    "dnsrecon":     "-d",
+    "osv-scanner":  "scan source -r",
+    "dnsx":         "-silent -a -cname -resp",
+    "naabu":        "-silent -top-ports 100 -scan-type c -host",
+    "katana":       "-silent -d 2 -jc -u",
+    "tlsx":         "-silent -san -cn -u",
+    "wafw00f":      "",
 }
 
 # Tools that require an http(s):// URL as the target.
 _NEEDS_URL_SCHEME = {
     "curl", "sqlmap", "nuclei", "httpx", "gobuster",
     "ffuf", "wapiti", "wpscan", "commix", "cewl",
+    "katana", "wafw00f",
 }
 
 # Tools that take a bare host/domain — any scheme, path or port must be
@@ -308,6 +317,7 @@ _NEEDS_URL_SCHEME = {
 _NEEDS_BARE_HOST = {
     "nmap", "masscan", "subfinder", "amass", "subdominator",
     "theharvester", "testssl", "hydra",
+    "gau", "dnsrecon", "dnsx", "naabu", "tlsx",
 }
 
 
@@ -387,6 +397,10 @@ _NEEDS_EXTRA_INPUT: Dict[str, str] = {
         "hashcat needs a hash mode (-m), a hash file, and a wordlist. "
         "Use the /execute endpoint with explicit args."
     ),
+    "osv-scanner": (
+        "osv-scanner scans a lockfile or source directory, not a domain. "
+        "Use the /execute endpoint with explicit args."
+    ),
     "gitleaks": (
         "gitleaks scans a local git repository path, not a domain. "
         "Use the /execute endpoint pointing at a cloned repo."
@@ -456,6 +470,8 @@ def parse_findings(tool_name: str, raw_output: str) -> List[Dict[str, Any]]:
         return _parse_gitleaks(raw_output)
     elif tool_name in ("subdominator", "subfinder", "amass"):
         return _parse_subdomains(raw_output)
+    elif tool_name == "naabu":
+        return _parse_naabu(raw_output)
     else:
         return _parse_generic(raw_output)
 
@@ -556,6 +572,17 @@ def _parse_line_findings(raw: str) -> List[Dict]:
         line = line.strip()
         if line and not line.startswith("#") and not line.startswith("-"):
             findings.append({"detail": line})
+    return findings
+
+
+def _parse_naabu(raw: str) -> List[Dict]:
+    """naabu prints one `host:port` per open port."""
+    findings = []
+    for line in raw.splitlines():
+        m = re.match(r"^\s*(\S+):(\d{1,5})\s*$", line)
+        if m:
+            findings.append({"port": int(m.group(2)), "protocol": "tcp", "state": "open",
+                             "service": None, "version": None, "host": m.group(1)})
     return findings
 
 

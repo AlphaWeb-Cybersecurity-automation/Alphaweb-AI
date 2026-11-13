@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -35,7 +36,8 @@ from services.report_builder import (
     save_report,
 )
 from services.pdf_builder import render_reports_pdf
-from services.system_profiler import build_profile
+from model_catalog import CATALOG_BY_NAME
+from services.system_profiler import build_profile, download_model
 from services.ownership import (
     check_tool_access,
     check_verification,
@@ -379,7 +381,7 @@ async def lifespan(app: FastAPI):
         except asyncio.CancelledError:
             pass
 
-    # Shutdown AlphaLLM server
+    # Shutdown LLM server
     baron = get_baron(settings)
     baron.shutdown()
 
@@ -440,6 +442,43 @@ def _domain_or_400(raw: str) -> str:
 async def system_profile() -> Any:
     """Cookbook view: detected hardware, local models, active choice, recommendation."""
     return await asyncio.to_thread(build_profile, settings.LLM_MODELS_DIR, settings.LLM_MODEL, settings.LLM_HF_MODEL)
+
+
+# One model download at a time; state is polled by the Cookbook page.
+_download_state: Dict[str, Any] = {"status": "idle", "model": None, "path": None, "error": None}
+_download_lock = threading.Lock()
+
+
+class DownloadRequest(BaseModel):
+    model: str = Field(min_length=1, max_length=100)
+
+
+def _run_download(spec) -> None:
+    try:
+        path = download_model(spec, settings.LLM_MODELS_DIR)
+        _download_state.update(status="done", path=path, error=None)
+    except Exception as e:  # noqa: BLE001 - surfaced to the UI
+        logger.exception("Model download failed")
+        _download_state.update(status="error", error=str(e))
+
+
+@app.get("/api/system/download")
+async def download_status() -> Any:
+    return dict(_download_state)
+
+
+@app.post("/api/system/download", status_code=202)
+async def start_download(req: DownloadRequest) -> Any:
+    """Download a catalog model (GGUF into the models dir, HF weights into the HF cache)."""
+    spec = CATALOG_BY_NAME.get(req.model)
+    if spec is None or not spec.repo:
+        raise HTTPException(status_code=400, detail="Unknown or non-downloadable model")
+    with _download_lock:
+        if _download_state["status"] == "running":
+            raise HTTPException(status_code=409, detail="A download is already running")
+        _download_state.update(status="running", model=spec.name, path=None, error=None)
+    threading.Thread(target=_run_download, args=(spec,), daemon=True).start()
+    return dict(_download_state)
 
 
 @app.post("/api/users", status_code=201)
@@ -847,6 +886,14 @@ TOOL_DEFAULT_ARGS: Dict[str, str] = {
     "searchsploit":  "",
     "subdominator":  "-d",
     "httpx":         "-silent -status-code -title -tech-detect -u",
+    "gau":           "--timeout 60 --retries 0",
+    "dnsrecon":      "-d",
+    "osv-scanner":   "scan source -r",
+    "dnsx":          "-silent -a -cname -resp",
+    "naabu":         "-silent -top-ports 100 -scan-type c -host",
+    "katana":        "-silent -d 2 -jc -u",
+    "tlsx":          "-silent -san -cn -u",
+    "wafw00f":       "",
 }
 
 
@@ -1585,6 +1632,27 @@ KEYWORD_TOOL_MAP = {
     "probe": "httpx",
     "fingerprint": "httpx",
     "web probe": "httpx",
+    "gau": "gau",
+    "archived urls": "gau",
+    "wayback": "gau",
+    "historical urls": "gau",
+    "dnsrecon": "dnsrecon",
+    "dns records": "dnsrecon",
+    "zone transfer": "dnsrecon",
+    "osv-scanner": "osv-scanner",
+    "dependency vulnerabilities": "osv-scanner",
+    "supply chain": "osv-scanner",
+    "dnsx": "dnsx",
+    "resolve hosts": "dnsx",
+    "naabu": "naabu",
+    "katana": "katana",
+    "crawl": "katana",
+    "crawler": "katana",
+    "tlsx": "tlsx",
+    "certificate details": "tlsx",
+    "wafw00f": "wafw00f",
+    "waf": "wafw00f",
+    "firewall detection": "wafw00f",
 }
 
 

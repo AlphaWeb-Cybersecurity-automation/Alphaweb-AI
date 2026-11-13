@@ -20,17 +20,15 @@
 }
 
 .qa-title {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   color: var(--text-dim);
-  text-transform: uppercase;
 }
 
 .qa-subtitle {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--cyan);
   opacity: 0.7;
 }
@@ -74,16 +72,13 @@
 .qa-btn--sec:hover .qa-btn__icon { color: var(--cyan); }
 
 .qa-btn--primary {
-  background: linear-gradient(135deg, rgba(0,229,255,0.08), rgba(255,215,0,0.08));
-  border: 1px solid var(--cyan);
+  background: var(--bg-active);
+  border: 1px solid transparent;
   color: var(--text-primary);
-  box-shadow: 0 0 14px var(--cyan-glow), inset 0 0 14px var(--gold-glow);
 }
 
 .qa-btn--primary:hover {
-  background: linear-gradient(135deg, rgba(0,229,255,0.16), rgba(255,215,0,0.12));
-  box-shadow: 0 0 22px var(--cyan-glow), inset 0 0 18px var(--gold-glow);
-  transform: translateY(-1px);
+  border-color: var(--cyan);
 }
 
 .qa-btn__icon {
@@ -102,7 +97,6 @@
 .qa-btn__icon--primary {
   color: var(--cyan) !important;
   background: var(--cyan-glow) !important;
-  box-shadow: 0 0 8px var(--cyan-glow);
 }
 
 .qa-btn__icon svg { width: 18px; height: 18px; }
@@ -127,8 +121,8 @@
 }
 
 .qa-btn__sub {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--text-dim);
 }
 
@@ -137,13 +131,12 @@
   right: 11px;
   top: 50%;
   transform: translateY(-50%);
-  font-family: var(--font-mono);
-  font-size: 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 700;
   color: var(--gold);
   background: var(--gold-glow);
-  border: 1px solid rgba(255,215,0,0.35);
+  border: 1px solid rgba(154,164,178,0.35);
   border-radius: 4px;
   padding: 1px 6px;
-  letter-spacing: 0.1em;
 }

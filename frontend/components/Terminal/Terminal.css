@@ -61,7 +61,6 @@
   width: 6px; height: 6px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 5px var(--green);
   flex-shrink: 0;
   animation: dot-pulse 2.5s ease-in-out infinite;
 }

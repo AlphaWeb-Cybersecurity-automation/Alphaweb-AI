@@ -7,10 +7,12 @@ import AgentChat          from './components/AgentChat/AgentChat.jsx'
 import StatusBar          from './components/StatusBar/StatusBar.jsx'
 import ToolExecutionPanel from './components/ToolExecutionPanel/ToolExecutionPanel.jsx'
 import FileAnalyzerCenter from './components/FileAnalyzerCenter/FileAnalyzerCenter.jsx'
+import Cookbook           from './components/Cookbook/Cookbook.jsx'
+import Domains            from './components/Domains/Domains.jsx'
 import './App.css'
 
 export default function App() {
-  // 'toolDiagnosis' | 'fileAnalyzer'
+  // 'toolDiagnosis' | 'fileAnalyzer' | 'cookbook' | 'domains'
   const [activeView, setActiveView] = useState('toolDiagnosis')
 
   // Theme
@@ -179,6 +181,8 @@ export default function App() {
 
   const isTD = activeView === 'toolDiagnosis'
   const isFA = activeView === 'fileAnalyzer'
+  const isCB = activeView === 'cookbook'
+  const isDM = activeView === 'domains'
 
   return (
     <div className={[
@@ -241,6 +245,9 @@ export default function App() {
           fileObj={openFiles.find(f => f.name === activeFile)?.fileObj ?? null}
         />
       )}
+
+      {isCB && <Cookbook />}
+      {isDM && <Domains />}
 
       {/* ── Right: AlphaWeb Agent (Tool Diagnosis only) ── */}
       {isTD && (

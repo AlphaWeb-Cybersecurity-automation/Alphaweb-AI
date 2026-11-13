@@ -99,6 +99,14 @@ DANGEROUS_FLAGS: Dict[str, List[str]] = {
     "searchsploit": ["-aggressive", "--destructive"],
     "subdominator": ["-aggressive", "--destructive"],
     "httpx": ["-aggressive", "--destructive"],
+    "gau": ["-aggressive", "--destructive"],
+    "dnsrecon": ["-aggressive", "--destructive"],
+    "osv-scanner": ["-aggressive", "--destructive"],
+    "dnsx": ["-aggressive", "--destructive"],
+    "naabu": ["-aggressive", "--destructive"],
+    "katana": ["-aggressive", "--destructive"],
+    "tlsx": ["-aggressive", "--destructive"],
+    "wafw00f": ["-aggressive", "--destructive"],
 }
 
 # --- Rate limiting state ---

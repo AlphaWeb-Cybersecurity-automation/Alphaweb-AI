@@ -136,6 +136,34 @@ const TOOL_COMMANDS = {
     { id: 'status',   label: 'Status codes',     args: '-status-code -u', desc: 'HTTP status only' },
     { id: 'tech',     label: 'Tech detect',      args: '-tech-detect -title -u', desc: 'Technology detection' },
   ],
+  gau: [
+    { id: 'all',     label: 'All sources',    args: '--timeout 60 --retries 0', desc: 'Wayback, Common Crawl, OTX' },
+    { id: 'subs',    label: 'With subdomains', args: '--subs --timeout 60 --retries 0', desc: 'Include subdomains' },
+  ],
+  dnsrecon: [
+    { id: 'std',     label: 'Standard',       args: '-d',      desc: 'SOA, NS, A, MX, TXT' },
+    { id: 'axfr',    label: 'Zone transfer',  args: '-a -d',   desc: 'Try AXFR on nameservers' },
+  ],
+  dnsx: [
+    { id: 'a',       label: 'A records',      args: '-silent -a -resp',        desc: 'Resolve to IPs' },
+    { id: 'all',     label: 'A + CNAME',      args: '-silent -a -cname -resp', desc: 'Addresses and aliases' },
+  ],
+  naabu: [
+    { id: 'top100',  label: 'Top 100',        args: '-silent -top-ports 100 -scan-type c -host',  desc: 'Most common ports' },
+    { id: 'top1000', label: 'Top 1000',       args: '-silent -top-ports 1000 -scan-type c -host', desc: 'Wider sweep' },
+  ],
+  katana: [
+    { id: 'basic',   label: 'Crawl (depth 2)', args: '-silent -d 2 -jc -u', desc: 'Follow links two levels' },
+    { id: 'deep',    label: 'Crawl (depth 4)', args: '-silent -d 4 -jc -u', desc: 'Deeper crawl' },
+  ],
+  tlsx: [
+    { id: 'cert',    label: 'Certificate',    args: '-silent -san -cn -u', desc: 'CN and SANs' },
+    { id: 'ver',     label: 'TLS versions',   args: '-silent -tv -u',      desc: 'Supported TLS versions' },
+  ],
+  wafw00f: [
+    { id: 'detect',  label: 'Detect WAF',     args: '',        desc: 'Fingerprint a WAF' },
+    { id: 'all',     label: 'Try all',        args: '-a',      desc: 'Test every known WAF' },
+  ],
 }
 
 function extIcon(ext) {

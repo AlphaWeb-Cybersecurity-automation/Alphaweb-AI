@@ -42,6 +42,16 @@ TOOL_TIERS: Dict[str, int] = {
     "searchsploit": TIER_PASSIVE,
     "subdominator": TIER_PASSIVE,
     "httpx": TIER_ACTIVE,
+    # Passive / offline / operates on a supplied artifact
+    "gau": TIER_PASSIVE,
+    "dnsrecon": TIER_PASSIVE,
+    "osv-scanner": TIER_PASSIVE,
+    # Attack-surface mapping: sends traffic to the live target
+    "dnsx": TIER_ACTIVE,
+    "naabu": TIER_ACTIVE,
+    "katana": TIER_ACTIVE,
+    "tlsx": TIER_ACTIVE,
+    "wafw00f": TIER_ACTIVE,
 }
 
 

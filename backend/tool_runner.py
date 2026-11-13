@@ -244,6 +244,14 @@ def _tool_timeout_seconds(tool_name: str, settings: Settings) -> int:
         "searchsploit": 60,
         "subdominator": 300,
         "httpx": 120,
+        "gau": 300,
+        "dnsrecon": 300,
+        "osv-scanner": 300,
+        "dnsx": 300,
+        "naabu": 300,
+        "katana": 600,
+        "tlsx": 300,
+        "wafw00f": 120,
     }
 
     if settings.TOOL_EXECUTION_TIMEOUT_SECS:

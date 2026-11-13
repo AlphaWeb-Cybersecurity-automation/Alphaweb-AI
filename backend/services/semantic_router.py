@@ -189,6 +189,37 @@ COMMAND_TEMPLATES: Dict[str, List[Dict]] = {
         {"id": "status",   "label": "Status codes",    "desc": "HTTP status only",               "args": "-status-code -u"},
         {"id": "tech",     "label": "Tech detect",     "desc": "Technology detection",           "args": "-tech-detect -title -u"},
     ],
+    "gau": [
+        {"id": "all",   "label": "All sources",  "desc": "Wayback, Common Crawl, OTX", "args": "--timeout 60 --retries 0"},
+        {"id": "subs",  "label": "With subdomains", "desc": "Include subdomains",      "args": "--subs --timeout 60 --retries 0"},
+    ],
+    "dnsrecon": [
+        {"id": "std",   "label": "Standard",     "desc": "SOA, NS, A, MX, TXT",        "args": "-d"},
+        {"id": "axfr",  "label": "Zone transfer", "desc": "Try AXFR on nameservers",   "args": "-a -d"},
+    ],
+    "dnsx": [
+        {"id": "a",     "label": "A records",    "desc": "Resolve to IPs",             "args": "-silent -a -resp"},
+        {"id": "all",   "label": "A + CNAME",    "desc": "Addresses and aliases",      "args": "-silent -a -cname -resp"},
+    ],
+    "naabu": [
+        {"id": "top100", "label": "Top 100",     "desc": "Most common ports",          "args": "-silent -top-ports 100 -scan-type c -host"},
+        {"id": "top1000", "label": "Top 1000",   "desc": "Wider common-port sweep",    "args": "-silent -top-ports 1000 -scan-type c -host"},
+    ],
+    "katana": [
+        {"id": "basic", "label": "Crawl (depth 2)", "desc": "Follow links two levels", "args": "-silent -d 2 -jc -u"},
+        {"id": "deep",  "label": "Crawl (depth 4)", "desc": "Deeper crawl",            "args": "-silent -d 4 -jc -u"},
+    ],
+    "tlsx": [
+        {"id": "cert",  "label": "Certificate",  "desc": "CN and SANs",   "args": "-silent -san -cn -u"},
+        {"id": "ver",   "label": "TLS versions", "desc": "Supported TLS versions", "args": "-silent -tv -u"},
+    ],
+    "wafw00f": [
+        {"id": "detect", "label": "Detect WAF",  "desc": "Fingerprint a WAF",          "args": ""},
+        {"id": "all",    "label": "Try all",     "desc": "Test every known WAF",       "args": "-a"},
+    ],
+    "osv-scanner": [
+        {"id": "src",   "label": "Scan source",  "desc": "Recursive source scan",      "args": "scan source -r"},
+    ],
 }
 
 

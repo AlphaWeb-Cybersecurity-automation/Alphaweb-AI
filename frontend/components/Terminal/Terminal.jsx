@@ -32,8 +32,6 @@ function ConsolePane({ logs, bottomRef }) {
     <div className="term-body">
       <div className="term-prompt">
         <span className="term-prompt__user">alphaweb</span>
-        <span className="term-prompt__at">@</span>
-        <span className="term-prompt__host">hyderabad</span>
         <span className="term-prompt__sep">:</span>
         <span className="term-prompt__path">~</span>
         <span className="term-prompt__char">$&nbsp;</span>
@@ -45,8 +43,6 @@ function ConsolePane({ logs, bottomRef }) {
           return (
             <div key={i} className="term-prompt" style={{ marginTop: 6 }}>
               <span className="term-prompt__user">alphaweb</span>
-              <span className="term-prompt__at">@</span>
-              <span className="term-prompt__host">hyderabad</span>
               <span className="term-prompt__sep">:</span>
               <span className="term-prompt__path">~</span>
               <span className="term-prompt__char">$&nbsp;</span>

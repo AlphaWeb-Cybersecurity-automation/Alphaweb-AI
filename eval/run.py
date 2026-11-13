@@ -50,7 +50,7 @@ os.chdir(BACKEND)  # backend uses cwd-relative paths (models/, logs/)
 from make_labels import make_host  # noqa: E402
 
 _INVALID_PREFIXES = ("Failed to parse", "Missing field", "Unknown tool", "Model inference error",
-                     "AlphaLLM model is not loaded")
+                     "LLM model is not loaded")
 
 
 def load_labels(verified_only: bool) -> tuple[Dict[str, Any], List[Dict], List[Dict]]:

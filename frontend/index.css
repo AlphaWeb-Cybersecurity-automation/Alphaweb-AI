@@ -6,40 +6,40 @@
 
 :root {
   /* Backgrounds */
-  --bg-primary:   #0d1117;
-  --bg-secondary: #161b22;
-  --bg-tertiary:  #1c2333;
-  --bg-hover:     #21262d;
-  --bg-active:    #2d333b;
+  --bg-primary:   #0a0b0d;
+  --bg-secondary: #101217;
+  --bg-tertiary:  #15181e;
+  --bg-hover:     #1a1d24;
+  --bg-active:    #1d2d44;
 
-  /* Cyan */
-  --cyan:      #00e5ff;
-  --cyan-dim:  #00b8d4;
-  --cyan-glow: rgba(0, 229, 255, 0.12);
+  /* Accent — single blue, used for all interactive/selected state */
+  --cyan:      #4c8dff;
+  --cyan-dim:  #3a72d6;
+  --cyan-glow: rgba(76, 141, 255, 0.10);
 
-  /* Gold */
-  --gold:      #ffd700;
-  --gold-dim:  #b8960c;
-  --gold-glow: rgba(255, 215, 0, 0.12);
+  /* Neutral — replaces the old second "gold" identity color */
+  --gold:      #9aa4b2;
+  --gold-dim:  #6b7484;
+  --gold-glow: rgba(154, 164, 178, 0.08);
 
   /* Green */
-  --green:      #39ff14;
-  --green-dim:  #23d60d;
-  --green-glow: rgba(57, 255, 20, 0.12);
+  --green:      #3ecf8e;
+  --green-dim:  #2ba876;
+  --green-glow: rgba(62, 207, 142, 0.10);
 
   /* Accents */
-  --red:    #ff4444;
-  --orange: #ff8c00;
-  --purple: #c792ea;
+  --red:    #f0484a;
+  --orange: #d9822b;
+  --purple: #9a8cd9;
 
   /* Text */
-  --text-primary:   #c9d1d9;
-  --text-secondary: #8b949e;
-  --text-dim:       #6e7681;
+  --text-primary:   #e4e6ea;
+  --text-secondary: #9199a3;
+  --text-dim:       #5f6670;
 
   /* Borders */
-  --border:        #30363d;
-  --border-bright: #444c56;
+  --border:        #22252c;
+  --border-bright: #30343d;
 
   /* Fonts */
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;

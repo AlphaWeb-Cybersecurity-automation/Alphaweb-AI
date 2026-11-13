@@ -395,8 +395,6 @@ export default function Editor({ openFiles = [], activeFile, onTabClick, onClose
       {/* ── Breadcrumb (only for YAML) ── */}
       {isYaml && (
         <div className="ed-breadcrumb">
-          <span className="ed-bc-seg">Mobile_Analysis</span>
-          <span className="ed-bc-sep">›</span>
           <span className="ed-bc-seg ed-bc-seg--active">{activeFile}</span>
           <span className="ed-bc-sep">›</span>
           <span className="ed-bc-seg">tools[1]</span>

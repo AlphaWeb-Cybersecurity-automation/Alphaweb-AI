@@ -4,8 +4,7 @@ export default function QuickActions() {
   return (
     <section className="quick-actions">
       <div className="qa-header">
-        <span className="qa-title">QUICK ACTIONS</span>
-        <span className="qa-subtitle">Mobile_Analysis</span>
+        <span className="qa-title">Quick actions</span>
       </div>
 
       <div className="qa-body">

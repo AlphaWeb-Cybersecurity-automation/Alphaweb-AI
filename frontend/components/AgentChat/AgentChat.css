@@ -25,38 +25,16 @@
 }
 
 .ac-title-text {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-  text-shadow:
-    0 0 6px rgba(255, 215, 0, 0.85),
-    0 0 14px rgba(255, 215, 0, 0.45),
-    0 0 30px rgba(255, 215, 0, 0.2);
+  font-weight: 600;
+  color: var(--text-primary);
   white-space: nowrap;
-  animation: retro-flicker 6s infinite;
-}
-
-@keyframes retro-flicker {
-  0%, 94%, 96%, 98%, 100% {
-    opacity: 1;
-    text-shadow:
-      0 0 6px rgba(255, 215, 0, 0.85),
-      0 0 14px rgba(255, 215, 0, 0.45),
-      0 0 30px rgba(255, 215, 0, 0.2);
-  }
-  95%, 97% {
-    opacity: 0.75;
-    text-shadow: none;
-  }
 }
 
 .ac-subtitle {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.13em;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--text-dim);
   margin: 0;
 }
@@ -65,37 +43,30 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
 .ac-model-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--text-dim);
   flex-shrink: 0;
-  animation: pulse-gold 2s ease-in-out infinite;
-}
-
-@keyframes pulse-gold {
-  0%, 100% { box-shadow: 0 0 5px var(--gold); opacity: 1; }
-  50%       { box-shadow: none; opacity: 0.45; }
 }
 
 .ac-model-name { color: var(--text-primary); }
 
 .ac-model-status {
   margin-left: auto;
-  color: var(--gold);
-  background: var(--gold-glow);
-  border: 1px solid rgba(255, 215, 0, 0.3);
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-bright);
   border-radius: 4px;
   padding: 1px 6px;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 10px;
+  font-weight: 500;
 }
 
 /* ── Domain Section ──────────────────────────────────── */
@@ -108,12 +79,10 @@
 
 .ac-domain-label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--text-dim);
   margin-bottom: 5px;
-  text-transform: uppercase;
 }
 
 .ac-domain-row {
@@ -128,8 +97,8 @@
   border: 1px solid var(--border-bright);
   border-radius: 6px;
   padding: 6px 30px 6px 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: 12px;
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -153,15 +122,15 @@
 }
 
 .ac-domain-err {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--red);
   margin: 3px 0 0;
 }
 
 .ac-domain-hint {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--text-dim);
   margin: 4px 0 0;
   line-height: 1.4;
@@ -188,16 +157,16 @@
 }
 
 .ac-empty__title {
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
 }
 
 .ac-empty__sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   color: var(--text-dim);
   margin: 0;
   line-height: 1.5;
@@ -211,11 +180,11 @@
 }
 
 .ac-example {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--cyan);
   background: var(--cyan-glow);
-  border: 1px solid rgba(0,229,255,0.2);
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 3px 8px;
 }
@@ -232,10 +201,10 @@
 
 .ac-msg {
   border-radius: 7px;
-  padding: 8px 11px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.65;
+  padding: 9px 12px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 .ac-msg--user {
@@ -245,7 +214,7 @@
 
 .ac-msg--ai {
   background: var(--bg-primary);
-  border-left: 2px solid var(--gold);
+  border-left: 2px solid var(--border-bright);
 }
 
 .ac-msg__head {
@@ -256,13 +225,12 @@
 }
 
 .ac-msg__author {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .ac-msg--user .ac-msg__author { color: var(--cyan); }
-.ac-msg--ai  .ac-msg__author { color: var(--gold); }
+.ac-msg--ai  .ac-msg__author { color: var(--text-secondary); }
 
 .ac-msg__head-right {
   display: flex;
@@ -271,16 +239,14 @@
 }
 
 .ac-msg__tool {
-  font-size: 8.5px;
-  font-family: var(--font-mono);
-  color: var(--gold);
-  background: var(--gold-glow);
-  border: 1px solid rgba(255,215,0,0.3);
+  font-size: 10px;
+  font-family: var(--font-ui);
+  color: var(--cyan);
+  background: var(--cyan-glow);
+  border: 1px solid transparent;
   border-radius: 3px;
-  padding: 1px 5px;
-  letter-spacing: 0.06em;
-  font-weight: 700;
-  text-transform: uppercase;
+  padding: 1px 6px;
+  font-weight: 600;
 }
 
 .ac-send--loading {
@@ -317,7 +283,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--text-dim);
   animation: bounce-dot 1.2s ease-in-out infinite;
 }
 .ac-dot:nth-child(2) { animation-delay: 0.18s; }
@@ -344,9 +310,9 @@
   background: var(--bg-primary);
   border: 1px solid var(--border-bright);
   border-radius: 7px;
-  padding: 7px 11px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  padding: 8px 12px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -398,17 +364,16 @@
 }
 
 .ac-report__label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   color: var(--green);
   margin-right: auto;
 }
 
 .ac-report__btn {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -416,8 +381,6 @@
   padding: 4px 10px;
   cursor: pointer;
   text-decoration: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transition: background 0.15s, border-color 0.15s;
 }
 
@@ -429,10 +392,9 @@
 /* ── Reset DB button (header) ────────────────────────── */
 .ac-reset-btn {
   margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
   color: #f87171;
   background: transparent;
   border: 1px solid rgba(248, 113, 113, 0.4);
@@ -455,40 +417,37 @@
   gap: 6px;
   margin-top: 8px;
   padding: 6px 10px;
-  background: rgba(0,229,255,0.04);
-  border: 1px solid rgba(0,229,255,0.18);
+  background: var(--cyan-glow);
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
 .ac-next-tool__label {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--text-dim);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .ac-next-tool__chip {
-  background: rgba(0,229,255,0.1);
-  border: 1px solid rgba(0,229,255,0.4);
+  background: var(--bg-active);
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 2px 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
   color: var(--cyan);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
 
 .ac-next-tool__chip:hover {
-  background: rgba(0,229,255,0.18);
   border-color: var(--cyan);
 }
 
 .ac-next-tool__hint {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   color: var(--text-dim);
   flex: 1;
   min-width: 0;
@@ -509,8 +468,8 @@
   background: none;
   border: none;
   padding: 7px 12px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -534,17 +493,17 @@
 }
 
 .ac-tools-panel__hint {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--text-dim);
 }
 
 .ac-tools-panel__clear {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--cyan);
   background: none;
-  border: 1px solid rgba(0,229,255,0.25);
+  border: 1px solid var(--border-bright);
   border-radius: 4px;
   padding: 2px 8px;
   cursor: pointer;
@@ -561,8 +520,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
   color: var(--text-secondary);
   background: var(--bg-secondary);
   border: 1px solid var(--border);

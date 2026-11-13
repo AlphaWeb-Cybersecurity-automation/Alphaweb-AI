@@ -24,7 +24,8 @@ def _has_open_ports(findings: List[Dict], raw_output: str) -> bool:
     for f in findings:
         if f.get("state") == "open":
             return True
-    return bool(re.search(r"\d+/(tcp|udp)\s+open", raw_output))
+    # nmap: "80/tcp open"; masscan: "Discovered open port 80/tcp on 1.2.3.4"
+    return bool(re.search(r"\d+/(tcp|udp)\s+open|open port \d+/(tcp|udp)", raw_output))
 
 
 def _has_web_service(findings: List[Dict], raw_output: str) -> bool:
@@ -73,6 +74,19 @@ def _has_auth_endpoints(findings: List[Dict], raw_output: str) -> bool:
         if any(kw in detail for kw in auth_keywords):
             return True
     return bool(re.search(r"(login|auth|signin|admin)", raw_output, re.IGNORECASE))
+
+
+def _has_output(_findings: List[Dict], raw_output: str) -> bool:
+    return bool((raw_output or "").strip())
+
+
+def _has_urls(findings: List[Dict], raw_output: str) -> bool:
+    return bool(re.search(r"https?://\S+", raw_output or ""))
+
+
+def _has_host_ports(findings: List[Dict], raw_output: str) -> bool:
+    """naabu-style `host:port` lines."""
+    return bool(re.search(r"^\S+:\d{1,5}\s*$", raw_output or "", re.M))
 
 
 def _always(_findings: List[Dict], _raw: str) -> bool:
@@ -157,6 +171,29 @@ TOOL_CHAINS: Dict[str, List[Tuple[Any, str, str]]] = {
     ],
     "testssl": [
         (_has_tls_issue, "nuclei", "TLS weakness found — running CVE templates"),
+    ],
+    # --- attack-surface mapping ---
+    "dnsx": [
+        (_has_subdomains, "httpx", "Hosts resolve — probing which serve HTTP"),
+    ],
+    "dnsrecon": [
+        (_has_subdomains, "httpx", "DNS records found — probing which hosts serve HTTP"),
+    ],
+    "naabu": [
+        (_has_host_ports, "nmap", "Open ports found — running nmap for service detection"),
+    ],
+    "katana": [
+        (_has_urls, "nuclei", "Endpoints crawled — running template-based scan"),
+    ],
+    "tlsx": [
+        (_has_output, "testssl", "TLS data collected — auditing the TLS configuration"),
+    ],
+    "wafw00f": [
+        (_is_wordpress, "wpscan", "WordPress detected — running WordPress vulnerability scan"),
+        (_has_output, "nuclei", "Fingerprint complete — running template-based scan"),
+    ],
+    "gau": [
+        (_has_urls, "katana", "Archived URLs found — crawling the live site for current endpoints"),
     ],
     # --- cracking ---
     "john": [

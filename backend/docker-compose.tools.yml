@@ -99,3 +99,35 @@ services:
     build: { context: ./tools/httpx }
     image: httpx:latest
 
+
+  gau:
+    build: { context: ./tools/gau }
+    image: gau:latest
+
+  dnsrecon:
+    build: { context: ./tools/dnsrecon }
+    image: dnsrecon:latest
+
+  osv-scanner:
+    build: { context: ./tools/osv-scanner }
+    image: osv-scanner:latest
+
+  dnsx:
+    build: { context: ./tools/dnsx }
+    image: dnsx:latest
+
+  naabu:
+    build: { context: ./tools/naabu }
+    image: naabu:latest
+
+  katana:
+    build: { context: ./tools/katana }
+    image: katana:latest
+
+  tlsx:
+    build: { context: ./tools/tlsx }
+    image: tlsx:latest
+
+  wafw00f:
+    build: { context: ./tools/wafw00f }
+    image: wafw00f:latest

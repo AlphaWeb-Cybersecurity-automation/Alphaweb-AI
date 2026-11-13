@@ -3,9 +3,9 @@
 ## Overview
 
 AlphaWeb is a web-based security automation platform combining:
-- **AI-driven threat analysis** via AlphaLLM (local LLM inference)
+- **AI-driven threat analysis** via the local LLM (local LLM inference)
 - **Code vulnerability detection** using Bandit (Python), ESLint (JavaScript), and pattern-based rules
-- **Container-orchestrated security tools** — 25 tools across recon, exploitation, fuzzing, password cracking, and vulnerability scanning
+- **Container-orchestrated security tools** — 33 tools across recon, exploitation, fuzzing, password cracking, and vulnerability scanning
 - **Interactive UI** with real-time code analysis, file upload, and terminal output streaming
 
 ---
@@ -73,7 +73,7 @@ alphaweb/
 - **Resource limits**: configurable memory (512m), CPU (1.0)
 - **Terminal streaming**: live output to browser console
 
-### 3. AlphaLLM Integration
+### 3. the local LLM Integration
 - Local GGUF model inference via llama-server.exe (no external API calls)
 - Numbered-fact output format — no speculation, no raw tokens
 - Context-aware code analysis fallback
@@ -93,9 +93,9 @@ alphaweb/
 - **Activity Bar**: Project views (Scanner, Reporting, Orchestration)
 - **SideBar**: File upload + explorer
 - **Editor**: Code viewer + live line-by-line vulnerability highlighting
-- **AgentChat**: AI-powered threat analysis — labels as `[AlphaLLM]`
+- **AgentChat**: AI-powered threat analysis — labels as `[the local LLM]`
 - **Terminal**: Real-time tool output — TOOL ORCHESTRATION CONSOLE + PROBLEMS tabs
-- **StatusBar**: AlphaLLM model indicator, Scan Progress bar, Tools drop-up (25 tools list)
+- **StatusBar**: the local LLM model indicator, Scan Progress bar, Tools drop-up (33 tools list)
 
 ---
 
@@ -125,7 +125,7 @@ pip install -r requirements.txt
 - `sqlalchemy` — ORM
 - `psycopg2-binary` — PostgreSQL driver
 - `reportlab` — PDF report generation
-- AlphaLLM inference needs no Python package here: it talks HTTP to llama-server (GGUF) or `backend/hf_server.py` (see the cookbook section)
+- the local LLM inference needs no Python package here: it talks HTTP to llama-server (GGUF) or `backend/hf_server.py` (see the cookbook section)
 - `bandit` — Python security linter
 - `semgrep` — SAST scanner (Windows encoding issues; pattern fallback used)
 
@@ -136,7 +136,7 @@ Create a `.env` file or export:
 ORCHESTRATOR_HOST=0.0.0.0
 ORCHESTRATOR_PORT=8000
 
-# AlphaLLM model: "auto" (default) = cookbook picks the best local model for this hardware,
+# the local LLM model: "auto" (default) = cookbook picks the best local model for this hardware,
 # or a name from backend/model_catalog.py (qwen2.5-7b-instruct, mistral-7b-instruct-v0.3, ...)
 LLM_MODEL=auto
 # BARONLLM_MODEL_PATH=models/custom.gguf   # optional explicit path, overrides LLM_MODEL
@@ -185,7 +185,7 @@ docker compose -f docker-compose.postgres.yml up -d
 python -c "from database import init_db; init_db()"
 ```
 
-#### 4. Download AlphaLLM Model
+#### 4. Download the local LLM Model
 Run the cookbook from `backend/`:
 
 ```bash
@@ -504,7 +504,7 @@ Location: `backend/tools/js/.eslintrc.json`
 | `Editor` | Code viewer + analysis | activeFile, openFiles[], vulnLines |
 | `AgentChat` | AI security chat | messages[], domain, input, loading |
 | `Terminal` | Tool output console | logs[], clearKey, maximized |
-| `StatusBar` | Footer metrics | activeFile, AlphaLLM status, Scan Progress, Tools drop-up |
+| `StatusBar` | Footer metrics | activeFile, the local LLM status, Scan Progress, Tools drop-up |
 
 ### Backend Services
 
@@ -681,10 +681,14 @@ cd backend && docker compose -f docker-compose.postgres.yml ps
 ## Development Workflow
 
 ### Adding a New Security Tool
-1. Build/pull Docker image
-2. Update `TOOL_TIMEOUTS` in `tool_runner.py`
-3. Register in `SUPPORTED_TOOLS` list in `validators.py`
-4. Test: `run_tool_sync(tool_name="...", args="...", target="...", settings=settings)`
+A tool is registered in several places; the import-time checks in `database.py` and `validators.py` fail loudly if the central lists disagree. In `backend/`:
+1. `tools/<tool>/Dockerfile` and an entry in `docker-compose.tools.yml`; build with `docker compose -f docker-compose.tools.yml build <tool>`.
+2. `tool_tiers.py`: add the tool with Tier 1 (passive, offline, or works on a supplied artifact) or Tier 2 (touches a live target). This also feeds `SUPPORTED_TOOLS`.
+3. `database.py` seed row, `llm_client.py` `TOOL_DESCRIPTIONS` (the model's constrained tool list is built from it), `services/tool_specs.py`.
+4. Command shape: `app.py` `TOOL_DEFAULT_ARGS` and `KEYWORD_TOOL_MAP`, `services/shannon_orchestrator.py` (`_TOOL_DEFAULT_ARGS` and the URL/bare-host sets), `services/target_extractor.py`.
+5. Limits and guards: `tool_runner.py` timeout, `validators.py` `DANGEROUS_FLAGS`.
+6. Orchestration: a rule in `services/tool_decision_engine.py` `TOOL_CHAINS` (and `llm_client._infer_next_tool`), plus optional command templates in `services/semantic_router.py`.
+7. Frontend command lists in `SideBar.jsx`, `ToolExecutionPanel.jsx`, and the `StatusBar.jsx` tool list.
 
 ### Adding a New Code Analysis Rule
 1. Add regex pattern to `PATTERN_RULES[language]` in `services/code_analyzer.py`
@@ -713,7 +717,7 @@ cd backend && docker compose -f docker-compose.postgres.yml ps
 - **reportlab** — PDF report generation
 - **Uvicorn** — ASGI server
 - **Pydantic** — Data validation
-- **llama-cpp-python** + **llama-server.exe** — Local AlphaLLM inference
+- **llama-cpp-python** + **llama-server.exe** — Local the local LLM inference
 
 ### Security Analysis
 - **Bandit** — Python SAST

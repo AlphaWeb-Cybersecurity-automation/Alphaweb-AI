@@ -38,7 +38,7 @@ export default function AgentChat({
   const [domain,      setDomainState] = useState('')
   const [domainError, setDomainError] = useState('')
   const [loading,     setLoading]     = useState(false)
-  const [modelStatus, setModelStatus] = useState('Idle')
+  const [, setModelStatus] = useState('Idle')
 
   function setDomain(val) {
     setDomainState(val)
@@ -339,11 +339,6 @@ export default function AgentChat({
             {resetting ? '⟳ Resetting…' : '⟲ Reset DB'}
           </button>
         </div>
-        <div className="ac-model-row">
-          <span className="ac-model-dot" />
-          <span className="ac-model-name">ALPHA-LLM</span>
-          <span className="ac-model-status">{modelStatus}</span>
-        </div>
         <p className="ac-subtitle">AI-POWERED CYBERSECURITY AUTOMATION PLATFORM</p>
       </div>
 
@@ -366,7 +361,7 @@ export default function AgentChat({
           <div key={msg.id} className={`ac-msg ac-msg--${msg.role}`}>
             <div className="ac-msg__head">
               <span className="ac-msg__author">
-                {msg.role === 'user' ? '[User]' : '[AlphaLLM]'}
+                {msg.role === 'user' ? '[User]' : '[Agent]'}
               </span>
               <div className="ac-msg__head-right">
                 {msg.tool && msg.tool.split(', ').filter(Boolean).map(t => (
@@ -398,7 +393,7 @@ export default function AgentChat({
         {loading && (
           <div className="ac-msg ac-msg--ai">
             <div className="ac-msg__head">
-              <span className="ac-msg__author">[AlphaLLM]</span>
+              <span className="ac-msg__author">[Agent]</span>
             </div>
             <div className="ac-msg__body ac-msg__body--typing">
               <span className="ac-dot" /><span className="ac-dot" /><span className="ac-dot" />

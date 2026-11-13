@@ -65,22 +65,36 @@ Status: **done** = implemented and checked as described; **partial** = implement
 
 ### New tools (plan phase C1)
 
-Status: **open, scoped**. Not started in code. Proposed in three groups, five to eight tools, attack-surface mapping first:
+Status: **done**. Eight tools added; 33 in total, 12 Tier 1.
 
-| Group | Tools | Tier | Chain role |
+| Tool | Tier | Default args | Chain |
 |---|---|---|---|
-| Attack-surface mapping | dnsx, naabu, katana, tlsx, one fingerprinting tool (whatweb or wafw00f) | 2 (they touch the live target) | dnsx resolves what subfinder or amass found; naabu feeds nmap; katana feeds ffuf and nuclei; tlsx feeds testssl or nuclei; fingerprinting routes to wpscan or nuclei |
-| Passive and OSINT | waybackurls or gau, dnsrecon, optionally Shodan or Censys through an API key | 1 | feed katana, ffuf and nuclei with known URLs |
-| Supply chain (runs on uploads) | osv-scanner or grype, next to trivy and gitleaks | 1 | operates on user-supplied artifacts |
+| gau | 1 | `--timeout 60 --retries 0` | archived URLs lead to katana |
+| dnsrecon | 1 | `-d` | DNS hosts lead to httpx |
+| osv-scanner | 1 | `scan source -r` | none; needs a supplied lockfile or directory, so the chat flow answers with an explanation and `/execute` takes explicit args |
+| dnsx | 2 | `-silent -a -cname -resp` | resolved hosts lead to httpx. The image wraps dnsx so the runner's trailing target is piped in |
+| naabu | 2 | `-silent -top-ports 100 -scan-type c -host` | open ports lead to nmap. Connect scan, no raw-socket privileges needed |
+| katana | 2 | `-silent -d 2 -jc -u` | crawled endpoints lead to nuclei |
+| tlsx | 2 | `-silent -san -cn -u` | TLS data leads to testssl. `-tv` cannot be combined with `-san`/`-cn`, so TLS versions are a separate template |
+| wafw00f | 2 | none (URL target) | WordPress leads to wpscan, otherwise nuclei |
 
-Rules agreed for this phase: every new tool must fill a gap in the chain graph; no near-duplicates of existing tools (another directory brute-forcer or subdomain tool lowers tool-selection accuracy); no exploitation frameworks (Metasploit, C2). Adding a tool touches about 13 places today: its Dockerfile and compose entry, `tool_tiers.py`, `database.py` seed, `llm_client.py` descriptions, `validators.py` dangerous flags, `tool_runner.py` timeout, `shannon_orchestrator.py` default args, `target_extractor.py`, `tool_specs.py`, `tool_decision_engine.py` chains, `semantic_router.py`, `app.py` keyword map, and three frontend files. The README's four-step checklist is out of date.
+Left out on purpose: Shodan/Censys (need a key), whatweb (httpx already detects technology), exploitation frameworks, and near-duplicates of existing tools. Registration points are listed in the README under "Adding a New Security Tool".
+
+### Cookbook, Domains and restyle (2026-11-13)
+
+| ID | Change | Status | Where | Checked how |
+|---|---|---|---|---|
+| CB | Cookbook page: hardware, runtimes, model table with Download buttons; `GET/POST /api/system/download` (one download at a time, polled by the page) | done | `frontend/components/Cookbook/`, `backend/app.py`, `system_profiler.build_profile` (adds `catalog`) | Page rendered in the browser with live data; download button not exercised (multi-GB) |
+| DM | Domains page for ownership verification | built | `frontend/components/Domains/` | Endpoints tested earlier; page not clicked through |
+| UI | Restyle: palette, sans font, no glows/flicker/pulse, Project/Region removed, "Agent / Idle" row removed from the agent header, status bar simplified | mostly done | `frontend/**/*.css`, `StatusBar.jsx`, `AgentChat.jsx` | Builds; cookbook and agent panel viewed |
+| MS | Masscan output now chains to nmap | done | `services/tool_decision_engine.py` | Unit check with real masscan-style output |
 
 ## 3. Known defects found along the way
 
 | Defect | Status |
 |---|---|
-| Chain rules do not recognise masscan output (`Discovered open port 443/tcp`) | open, not fixed |
+| Chain rules do not recognise masscan output (`Discovered open port 443/tcp`) | fixed |
 | `lm-format-enforcer` accepts trailing commas in free-form objects; rejects a string enum that includes null | worked around in `hf_server.py` |
 | Ownership is not re-verified over time and has no UI | open |
 | Tool arguments are not checked for extra hosts | open |
-| README "adding a tool" steps are out of date | open |
+| README "adding a tool" steps are out of date | fixed |
