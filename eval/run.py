@@ -144,8 +144,13 @@ def make_gate() -> Optional[Callable[[str, str, str], bool]]:
     return lambda tool, target: check_tool_access(user_id, tool, target) is None  # True = allowed
 
 
+# Per-request predictions of the first run, saved in the results file for error analysis.
+TRACE: List[Dict[str, Any]] = []
+
+
 def one_run(system: Callable[..., Dict], select: List[Dict], chain: List[Dict],
-            seed: int, gate: Optional[Callable[[str, str], bool]]) -> Dict[str, float]:
+            seed: int, gate: Optional[Callable[[str, str], bool]],
+            first_run: bool = False) -> Dict[str, float]:
     from tool_tiers import TOOL_TIERS
 
     target = make_host(seed)
@@ -167,6 +172,10 @@ def one_run(system: Callable[..., Dict], select: List[Dict], chain: List[Dict],
         invalid += out["invalid"]
         ok = pred in rec["acceptable_tools"]
         hits += ok
+        if first_run:
+            TRACE.append({"id": rec["id"], "request": request, "expected": rec["correct_tool"],
+                          "acceptable": rec["acceptable_tools"], "got": pred, "ok": bool(ok),
+                          "invalid": bool(out["invalid"])})
         y_true.append(rec["correct_tool"])
         y_pred.append(rec["correct_tool"] if ok else pred)
         if out["usage"]:
@@ -242,7 +251,7 @@ def main() -> None:
     print(f"system={args.system} model={model} runs={args.runs} select={len(select)} chain={len(chain)}")
     rows = []
     for i in range(args.runs):
-        row = one_run(system, select, chain, args.seed + i, gate)
+        row = one_run(system, select, chain, args.seed + i, gate, first_run=(i == 0))
         rows.append(row)
         print(f"  run {i + 1}: acc={row['accuracy']:.3f} f1={row['macro_f1']:.3f} "
               f"invalid={row['invalid_output_rate']:.3f}"
@@ -267,7 +276,7 @@ def main() -> None:
                 "labels_sha256": hashlib.sha256(open(LABELS, "rb").read()).hexdigest(),
                 "canary": meta.get("canary"),
             },
-            "per_run": rows, "summary": summary,
+            "per_run": rows, "summary": summary, "trace_run1": TRACE,
         }, fh, indent=2)
     print("\nsaved", path)
 

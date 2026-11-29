@@ -1151,61 +1151,43 @@ async def chat_stream(req: ChatRequest, user_id: str = Depends(current_user_id))
 
         yield f'data: {json.dumps({"type": "run_start", "run_id": run_id, "tools": tools})}\n\n'
 
-        for tool_name in tools:
-            if run_id in _cancelled_runs:
-                cancelled = True
-                break
+        # Tools in one request are independent, so they run concurrently (bounded by
+        # MAX_PARALLEL_TOOLS). Each tool task pushes its SSE events onto one queue
+        # and this generator drains it, so the client still reads a single stream.
+        # Results are merged in the requested order afterwards, which keeps the
+        # combined output (and so the summary) deterministic.
+        event_q: asyncio.Queue = asyncio.Queue()
+        sem = asyncio.Semaphore(max(1, settings.MAX_PARALLEL_TOOLS))
 
-            raw_output = ""
-            exit_code = 0
-            duration = 0.0
+        def _sse(payload: Dict[str, Any]) -> str:
+            return f'data: {json.dumps(payload)}\n\n'
+
+        async def _fail(tool_name: str, tag: str, msg: str, header: str) -> Dict[str, Any]:
+            await event_q.put(_sse({"type": "tool_start", "tool": tool_name}))
+            await event_q.put(_sse({"type": "tool_line", "tool": tool_name, "line": f"[{tag}] {msg}"}))
+            await event_q.put(_sse({"type": "tool_done", "tool": tool_name, "exit_code": -1}))
+            return {"tool": tool_name, "raw_output": "", "error": msg,
+                    "exit_code": -1, "duration": 0.0, "_header": header}
+
+        async def _run_one(tool_name: str) -> Optional[Dict[str, Any]]:
+            if run_id in _cancelled_runs:
+                return None
 
             input_err = precheck_tool_input(tool_name, {})
             if input_err:
-                yield f'data: {json.dumps({"type": "tool_start", "tool": tool_name})}\n\n'
-                tool_errors.append(f"{tool_name}: {input_err}")
-                tools_used.append(tool_name)
-                tool_results.append({
-                    "tool": tool_name, "raw_output": "", "error": input_err,
-                    "exit_code": -1, "duration": 0.0,
-                })
-                combined_raw += f"\n=== {tool_name.upper()} ERROR ===\n{input_err}\n"
-                yield f'data: {json.dumps({"type": "tool_line", "tool": tool_name, "line": f"[ERROR] {input_err}"})}\n\n'
-                yield f'data: {json.dumps({"type": "tool_done", "tool": tool_name, "exit_code": -1})}\n\n'
-                continue
+                return await _fail(tool_name, "ERROR", input_err, f"{tool_name.upper()} ERROR")
 
             # Ownership gate: Tier-2 tools need a verified domain (Tier 1 passes).
             denial = await asyncio.to_thread(check_tool_access, user_id, tool_name, target)
             if denial:
-                denial_msg = denial_text(denial)
-                yield f'data: {json.dumps({"type": "tool_start", "tool": tool_name})}\n\n'
-                tool_errors.append(f"{tool_name}: {denial_msg}")
-                tools_used.append(tool_name)
-                tool_results.append({
-                    "tool": tool_name, "raw_output": "", "error": denial_msg,
-                    "exit_code": -1, "duration": 0.0,
-                })
-                combined_raw += f"\n=== {tool_name.upper()} ERROR ===\n{denial_msg}\n"
-                yield f'data: {json.dumps({"type": "tool_line", "tool": tool_name, "line": f"[OWNERSHIP] {denial_msg}"})}\n\n'
-                yield f'data: {json.dumps({"type": "tool_done", "tool": tool_name, "exit_code": -1})}\n\n'
-                continue
+                return await _fail(tool_name, "OWNERSHIP", denial_text(denial), f"{tool_name.upper()} ERROR")
 
             # Validate + normalize target against tool capability registry
             target_valid, normalized_target, target_err = validate_target_for_tool(target, tool_name)
             if not target_valid:
-                yield f'data: {json.dumps({"type": "tool_start", "tool": tool_name})}\n\n'
-                tool_errors.append(f"{tool_name}: {target_err}")
-                tools_used.append(tool_name)
-                tool_results.append({
-                    "tool": tool_name, "raw_output": "", "error": target_err,
-                    "exit_code": -1, "duration": 0.0,
-                })
-                combined_raw += f"\n=== {tool_name.upper()} TARGET ERROR ===\n{target_err}\n"
-                yield f'data: {json.dumps({"type": "tool_line", "tool": tool_name, "line": f"[TARGET ERROR] {target_err}"})}\n\n'
-                yield f'data: {json.dumps({"type": "tool_done", "tool": tool_name, "exit_code": -1})}\n\n'
-                continue
+                return await _fail(tool_name, "TARGET ERROR", target_err, f"{tool_name.upper()} TARGET ERROR")
 
-            # Use normalized target (e.g. URL → domain when tool needs domain)
+            # Use normalized target (e.g. URL -> domain when tool needs domain)
             effective_target = normalized_target if normalized_target != target else target
 
             # Resolve args before announcing tool_start so we can include them in the event
@@ -1215,59 +1197,68 @@ async def chat_stream(req: ChatRequest, user_id: str = Depends(current_user_id))
 
             args, run_target = _resolve_chat_invocation(tool_name, effective_target, req.tool_args)
 
-            # Announce tool start WITH resolved args so the frontend can display the full command
-            yield f'data: {json.dumps({"type": "tool_start", "tool": tool_name, "args": args, "target": run_target})}\n\n'
+            async with sem:
+                if run_id in _cancelled_runs:
+                    return None
+                # Announce start WITH resolved args so the frontend can show the full command
+                await event_q.put(_sse({"type": "tool_start", "tool": tool_name, "args": args, "target": run_target}))
+                exit_code = 0
+                try:
+                    # Stream the tool's output line by line as it appears.
+                    line_q: asyncio.Queue = asyncio.Queue()
+                    run_task = asyncio.create_task(run_tool_streaming(
+                        tool_name=tool_name, args=args, target=run_target,
+                        settings=settings, run_id=run_id, line_queue=line_q,
+                    ))
+                    while True:
+                        try:
+                            item = await asyncio.wait_for(line_q.get(), timeout=1.0)
+                        except asyncio.TimeoutError:
+                            if run_id in _cancelled_runs:
+                                await asyncio.to_thread(cancel_run, run_id)
+                            continue
+                        if item is None:
+                            break  # sentinel: tool finished
+                        await event_q.put(_sse({"type": "tool_line", "tool": tool_name, "line": item}))
+
+                    result = await run_task  # raises if the run task failed
+                    exit_code = result.exit_code
+                    record: Dict[str, Any] = {
+                        "tool": tool_name, "raw_output": result.raw_output[:settings.TOOL_OUTPUT_MAX_CHARS],
+                        "error": None, "exit_code": exit_code, "duration": result.execution_time,
+                        "_header": tool_name.upper(),
+                    }
+                except Exception as exc:
+                    err = str(exc)
+                    exit_code = -1
+                    await event_q.put(_sse({"type": "tool_line", "tool": tool_name, "line": f"[ERROR] {err}"}))
+                    record = {"tool": tool_name, "raw_output": "", "error": err,
+                              "exit_code": -1, "duration": 0.0, "_header": f"{tool_name.upper()} ERROR"}
+                await event_q.put(_sse({"type": "tool_done", "tool": tool_name, "exit_code": exit_code}))
+                return record
+
+        tasks = [asyncio.create_task(_run_one(t)) for t in tools]
+        while not all(t.done() for t in tasks) or not event_q.empty():
             try:
-                # Run the tool and stream its output line-by-line as it
-                # appears — the consumer sees progress in real time.
-                line_q: asyncio.Queue = asyncio.Queue()
-                run_task = asyncio.create_task(run_tool_streaming(
-                    tool_name=tool_name, args=args, target=run_target,
-                    settings=settings, run_id=run_id, line_queue=line_q,
-                ))
+                yield await asyncio.wait_for(event_q.get(), timeout=1.0)
+            except asyncio.TimeoutError:
+                if run_id in _cancelled_runs:
+                    cancelled = True
+                yield _sse({"type": "heartbeat"})
+        if run_id in _cancelled_runs:
+            cancelled = True
 
-                while True:
-                    try:
-                        item = await asyncio.wait_for(line_q.get(), timeout=1.0)
-                    except asyncio.TimeoutError:
-                        # No output yet — keep the connection alive and
-                        # honour cancellation requests.
-                        if run_id in _cancelled_runs:
-                            await asyncio.to_thread(cancel_run, run_id)
-                        yield f'data: {json.dumps({"type": "heartbeat"})}\n\n'
-                        continue
-                    if item is None:
-                        break  # sentinel — tool finished
-                    yield f'data: {json.dumps({"type": "tool_line", "tool": tool_name, "line": item})}\n\n'
-
-                result = await run_task  # raises if the run task failed
-                raw_output = result.raw_output[:settings.TOOL_OUTPUT_MAX_CHARS]
-                exit_code = result.exit_code
-                duration = result.execution_time
-
-                tools_used.append(tool_name)
-                tool_results.append({
-                    "tool": tool_name, "raw_output": raw_output, "error": None,
-                    "exit_code": exit_code, "duration": duration,
-                })
-                combined_raw += f"\n=== {tool_name.upper()} ===\n{raw_output}\n"
-
-            except Exception as exc:
-                err = str(exc)
-                tool_errors.append(f"{tool_name}: {err}")
-                tools_used.append(tool_name)
-                tool_results.append({
-                    "tool": tool_name, "raw_output": "", "error": err,
-                    "exit_code": -1, "duration": 0.0,
-                })
-                combined_raw += f"\n=== {tool_name.upper()} ERROR ===\n{err}\n"
-                yield f'data: {json.dumps({"type": "tool_line", "tool": tool_name, "line": f"[ERROR] {err}"})}\n\n'
-
-            yield f'data: {json.dumps({"type": "tool_done", "tool": tool_name, "exit_code": exit_code})}\n\n'
-
-            if run_id in _cancelled_runs:
-                cancelled = True
-                break
+        for rec in await asyncio.gather(*tasks):
+            if rec is None:
+                continue
+            header = rec.pop("_header")
+            tools_used.append(rec["tool"])
+            tool_results.append(rec)
+            if rec["error"]:
+                tool_errors.append(f"{rec['tool']}: {rec['error']}")
+                combined_raw += f"\n=== {header} ===\n{rec['error']}\n"
+            else:
+                combined_raw += f"\n=== {header} ===\n{rec['raw_output']}\n"
 
         # LLM analysis after all tools finish. interpret_output parses
         # deterministically first and lazy-loads Baron only when needed —

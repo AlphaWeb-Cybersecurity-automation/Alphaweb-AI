@@ -95,6 +95,10 @@ class Settings:
     BARONLLM_N_GPU_LAYERS: int = int(env("BARONLLM_N_GPU_LAYERS", "35"))
     BARONLLM_TEMPERATURE: float = float(env("BARONLLM_TEMPERATURE", "0.1"))
     BARONLLM_CONFIDENCE_THRESHOLD: float = float(env("BARONLLM_CONFIDENCE_THRESHOLD", "0.7"))
+    # How the run summary is written: "llm" = the model turns the parsed facts into a
+    # prioritised, severity-tagged summary (falls back to the plain facts on any failure);
+    # "facts" = the plain parsed facts only.
+    SUMMARY_MODE: str = env("SUMMARY_MODE", "llm").lower()
 
     # Identity / authorization
     # AUTH_REQUIRED=false: requests with no API token run as the built-in
@@ -149,6 +153,8 @@ class Settings:
     # Hard cap: at most 3 tools run per scan/chat request — prevents the
     # decision chain from ballooning and "running tools on its own".
     MAX_TOOLS_PER_SCAN: int = int(env("MAX_TOOLS_PER_SCAN", "3"))
+    # Tools from one chat request that may run at the same time (each in its own container).
+    MAX_PARALLEL_TOOLS: int = int(env("MAX_PARALLEL_TOOLS", "3"))
     WORKFLOW_MAX_DEPTH: int = int(env("WORKFLOW_MAX_DEPTH", "3"))
     WORKFLOW_MAX_TOOLS: int = int(env("WORKFLOW_MAX_TOOLS", "3"))
     ORCHESTRATION_CONFIDENCE_THRESHOLD: float = float(env("ORCHESTRATION_CONFIDENCE_THRESHOLD", "0.75"))

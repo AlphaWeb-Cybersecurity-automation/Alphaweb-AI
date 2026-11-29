@@ -48,8 +48,8 @@ TOOL_CAPABILITY_REGISTRY: dict[str, tuple[TargetType, ...]] = {
     "dnsx":         (TargetType.DOMAIN, TargetType.IP),
     "naabu":        (TargetType.DOMAIN, TargetType.IP),
     "tlsx":         (TargetType.DOMAIN, TargetType.IP),
-    "katana":       (TargetType.URL,),
-    "wafw00f":      (TargetType.URL,),
+    "katana":       (TargetType.URL, TargetType.DOMAIN),
+    "wafw00f":      (TargetType.URL, TargetType.DOMAIN),
     "osv-scanner":  (TargetType.REPO_PATH, TargetType.FILE_PATH),
     # Domain/IP/CIDR
     "nmap":         (TargetType.DOMAIN, TargetType.IP, TargetType.CIDR),

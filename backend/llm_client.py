@@ -8,7 +8,7 @@ import threading
 import time
 import urllib.request
 import urllib.error
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from config import Settings
 
@@ -68,6 +68,49 @@ TOOL_SELECTION_SCHEMA: Dict[str, Any] = {
     "required": ["tool_selected", "confidence", "parameters",
                  "rationale", "safety_checks_passed", "warnings"],
 }
+
+# Grammar-enforced schema for the run summary. Severity is an enum so the model
+# cannot invent levels; the rendered text is still checked against the source facts.
+SUMMARY_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "headline": {"type": "string", "maxLength": 220},
+        "findings": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+                    "tool": {"type": "string", "maxLength": 30},
+                    "finding": {"type": "string", "maxLength": 200},
+                },
+                "required": ["severity", "tool", "finding"],
+            },
+        },
+    },
+    "required": ["headline", "findings"],
+}
+
+SUMMARY_SYSTEM_PROMPT = (
+    "You write the findings summary for a security engineer, from tool output that parsers "
+    "have already extracted.\n"
+    "Rules:\n"
+    "- Use ONLY the FACTS (RAW EXCERPTS are context). Never invent ports, versions, hosts, URLs or CVE ids.\n"
+    "- One finding per distinct issue; merge duplicates; skip noise. At most 6 findings, most severe first.\n"
+    "- severity: critical = remote code execution, exposed secrets or credentials, full takeover; "
+    "high = exploitable vulnerability or a dangerous exposed service; "
+    "medium = misconfiguration or outdated component with known issues; "
+    "low = minor weakness or hardening gap; "
+    "info = neutral discovery (open port, live host, technology).\n"
+    "- Each finding: plain English, under 25 words, name the tool, and say why it matters if it is risky.\n"
+    "- headline: one sentence on the overall picture, under 30 words. If nothing notable was found, say so.\n"
+    "- A fact saying a tool could not run or returned no output becomes an info finding that says so; "
+    "do not guess a reason."
+)
+_SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 # Pre-built at module load — avoids rebuilding on every analyze() call
 _TOOLS_LIST_STR: str = "\n".join(f"- {k}: {v}" for k, v in TOOL_DESCRIPTIONS.items())
@@ -403,6 +446,21 @@ def _extract_facts_deterministic(tool: str, raw: str) -> List[str]:
             facts.append("Target appears to be down or filtered")
 
     return facts
+
+
+def _grounded(text: str, source: str) -> bool:
+    """True if every version-like number and CVE id in `text` also appears in `source`.
+
+    Cheap hallucination guard for the LLM summary: it may rephrase facts but must not
+    introduce ports, versions or CVE ids that no parser extracted. Small integers (counts)
+    are exempt.
+    """
+    for tok in _re.findall(r'CVE-\d{4}-\d+|\d+(?:\.\d+)+|\d+', text, _re.I):
+        if tok.isdigit() and int(tok) <= 10:
+            continue
+        if tok.lower() not in source.lower():
+            return False
+    return True
 
 
 def _clean_llm_output(raw: str) -> str:
@@ -796,23 +854,42 @@ class BaronLLM:
         # PRIMARY: deterministic regex parsing (per-tool)
         # Multiple tools may be in raw output (chat endpoint runs many)
         all_facts: List[str] = []
-        tool_blocks = _re.split(r'={3,}\s+(\w+)\s+={3,}', clean_raw)
+        tagged: List[Tuple[str, str]] = []      # (tool, fact), for the LLM summary
+        excerpts: Dict[str, str] = {}           # tool -> a few raw lines, context only
+        # Blocks look like "=== NMAP ===", "=== NMAP ERROR ===", "=== NMAP TARGET ERROR ===".
+        # Split yields [preamble, name, error-marker, content, name, error-marker, content, ...].
+        tool_blocks = _re.split(r'={3,}\s+([\w-]+?)(\s+(?:TARGET\s+)?ERROR)?\s+={3,}', clean_raw)
         if len(tool_blocks) > 1:
-            # Alternating (toolname, content) pairs after preamble
-            for i in range(1, len(tool_blocks) - 1, 2):
+            for i in range(1, len(tool_blocks) - 2, 3):
                 tname = tool_blocks[i].lower()
-                content = tool_blocks[i + 1]
-                all_facts.extend(_extract_facts_deterministic(tname, content))
+                content = tool_blocks[i + 2]
+                if tool_blocks[i + 1]:
+                    msg = next((ln.strip() for ln in content.splitlines() if ln.strip()), "failed")
+                    facts = [f"{tname} could not run: {msg[:160]}"]
+                else:
+                    facts = _extract_facts_deterministic(tname, content)
+                    if not content.strip():
+                        facts = [f"{tname} returned no output"]
+                    useful = [ln.strip()[:160] for ln in content.splitlines()
+                              if ln.strip() and not _TOKEN_RE.search(ln)]
+                    excerpts[tname] = "\n".join(useful[:12])
+                all_facts.extend(facts)
+                tagged.extend((tname, f) for f in facts)
         else:
-            all_facts.extend(_extract_facts_deterministic(tool_name, clean_raw))
+            facts = _extract_facts_deterministic(tool_name, clean_raw)
+            all_facts.extend(facts)
+            tagged.extend((tool_name, f) for f in facts)
 
         # Always determine next_tool deterministically (no LLM, no hallucination)
         next_tool = _infer_next_tool(tool_name, all_facts, clean_raw)
         suggestion = _NEXT_TOOL_RATIONALE.get(next_tool, "") if next_tool else ""
 
         if all_facts:
+            summary = _format_facts(all_facts)
+            if self._settings.SUMMARY_MODE == "llm" and tagged:
+                summary = self._summarize_with_llm(target, tagged, excerpts) or summary
             return {
-                "summary": _format_facts(all_facts),
+                "summary": summary,
                 "suggestion": suggestion,
                 "next_tool": next_tool,
             }
@@ -863,6 +940,47 @@ class BaronLLM:
             summary = "1. No significant findings."
 
         return {"summary": summary, "suggestion": suggestion, "next_tool": next_tool}
+
+    def _summarize_with_llm(self, target: str, tagged: List[Tuple[str, str]],
+                            excerpts: Dict[str, str]) -> Optional[str]:
+        """Prioritised, severity-tagged summary grounded in the parsed facts.
+
+        Returns None on any failure (model unavailable, bad JSON, nothing survives the
+        grounding check) so the caller falls back to the plain facts.
+        """
+        if not self.ensure_loaded():
+            return None
+        facts_txt = "\n".join(f"{i}. [{t}] {f}" for i, (t, f) in enumerate(tagged, 1))
+        excerpt_txt = "\n".join(f"[{t}]\n{x}" for t, x in excerpts.items() if x)[:3000]
+        user = (f"target={target}\n\nFACTS (extracted by parsers, trustworthy):\n{facts_txt}\n\n"
+                f"RAW EXCERPTS (context only):\n{excerpt_txt}")
+        try:
+            raw = self._chat(
+                messages=[{"role": "system", "content": SUMMARY_SYSTEM_PROMPT},
+                          {"role": "user", "content": user}],
+                temperature=0.0, max_tokens=600, schema=SUMMARY_SCHEMA, seed=0,
+            )
+            data = json.loads(self._extract_json(raw.strip()))
+            findings = list(data["findings"])
+            headline = str(data["headline"]).strip()
+        except Exception as e:  # noqa: BLE001 - any failure means "use the plain facts"
+            logger.warning(f"LLM summary failed, using plain facts: {e}")
+            return None
+
+        source = f"{target}\n{facts_txt}\n{excerpt_txt}"
+        known_tools = {t for t, _ in tagged}
+        kept = []
+        for f in sorted(findings, key=lambda x: _SEVERITY_RANK.get(x.get("severity"), 9)):
+            text = str(f.get("finding", "")).strip()
+            if text and _grounded(text, source):
+                tool = str(f.get("tool", "")).lower()
+                kept.append((str(f["severity"]).upper(), tool if tool in known_tools else "", text))
+        if not kept:
+            return None
+        lines = [headline] if headline and _grounded(headline, source) else []
+        for i, (sev, tool, text) in enumerate(kept, 1):
+            lines.append(f"{i}. [{sev}] {tool + ': ' if tool else ''}{text}")
+        return "\n".join(lines)
 
     def analyze_code(self, code: str, language: str = "unknown", filename: Optional[str] = None) -> Dict[str, Any]:
         if not self._loaded:
